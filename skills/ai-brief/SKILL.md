@@ -66,6 +66,15 @@ follow and consistently pays:
   happened, then go find the real thing. Never cite a Reddit thread as evidence
   for a factual claim; cite it only when community *reaction* is itself the
   story, and say that is what you are doing.
+- **Check https://chinese-ai.news/ every day, by fetching its RSS feed
+  (https://chinese-ai.news/rss.xml) rather than scraping the site.** A personal project that
+  gathers Chinese-language news and opinion articles about AI and translates
+  them, so you see the raw Chinese-press view (including what lab engineers say
+  and why) rather than an English retelling. Its source list is still being
+  tuned, so quality varies. Treat it as a discovery aggregator, like Reddit:
+  use it to notice a release or an argument, then cite the original article or
+  the lab's own release notes, model card, or repo. Translations are machine
+  output, so hedge quotes. Same 24-hour window and same bar as everything else.
 - **Check the date on everything.** This field recycles old news constantly, and
   a two-year-old paper resurfacing on an aggregator looks identical to a new one
   in a search result. If you cannot establish that something happened in the
