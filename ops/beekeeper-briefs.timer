@@ -1,0 +1,16 @@
+[Unit]
+Description=Publish the daily AI briefs to beekeeper-lab.com at 07:30
+Documentation=file://%h/workspace/beekeeper-lab_website/BRIEFS-WORKFLOW.md
+
+[Timer]
+# 30 minutes after atticus-brief.timer (07:00 + up to 3 min jitter + a few minutes of agent
+# time). The publisher is idempotent and looks back 3 days, so if the brief is late or a run
+# fails, the next day's run publishes whatever is missing.
+OnCalendar=*-*-* 07:30:00
+# OnCalendar, not OnUnitActiveSec: see atticus-brief.timer for why.
+Persistent=true
+RandomizedDelaySec=120
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

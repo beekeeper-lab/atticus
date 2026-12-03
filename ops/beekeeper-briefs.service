@@ -1,0 +1,29 @@
+[Unit]
+Description=Publish the daily AI briefs to beekeeper-lab.com
+Documentation=file://%h/workspace/beekeeper-lab_website/BRIEFS-WORKFLOW.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/workspace/beekeeper-lab_website
+ExecStart=/usr/bin/python3 %h/workspace/beekeeper-lab_website/scripts/publish-briefs.py
+
+# CLOUDFLARE_API_TOKEN for `wrangler deploy`. Optional file (leading '-'); the token is
+# the same one the course-management skills deploy with.
+EnvironmentFile=-%h/.config/clearspec/env
+Environment=BRIEFS_VAULT=%h/workspace/PLAUD/atticus-vault
+
+# User units get PATH=/usr/local/bin:/usr/bin, which excludes ~/.local/bin (notify-push)
+# and wherever node lives on a given host.
+Environment=PATH=%h/.local/bin:%h/bin:/usr/local/bin:/usr/bin:/bin
+
+# Same fix the atticus units carry: ssh refuses the system config under a user namespace.
+Environment="GIT_SSH_COMMAND=ssh -F %h/.ssh/config"
+
+# A build copies ~800 MB and a deploy uploads assets; give it room.
+TimeoutStartSec=1800
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=beekeeper-briefs
