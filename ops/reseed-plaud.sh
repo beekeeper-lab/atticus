@@ -21,6 +21,10 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV="${PLAUD_VENV:-$HOME/.local/share/claude-fetchers/venv/bin/python}"
 SESSIONS="${PLAUD_SESSION_ROOT:-$HOME/.local/share/claude-fetchers/sessions}"
 HOST="${ATTICUS_INGEST_HOST:-forge}"
+# Where the repo lives ON THE INGEST HOST. Not $REPO: that is this machine's
+# path (WarDog keeps its clone under ~/Nextcloud, Forge under ~/workspace), and
+# the verify step runs over ssh. Relative paths resolve from the remote home.
+REMOTE_REPO="${ATTICUS_INGEST_REPO:-workspace/PLAUD/atticus}"
 LOCAL=0
 
 while [ $# -gt 0 ]; do
@@ -60,9 +64,9 @@ echo "==> Copying to $HOST"
 rsync -a --delete "$SESSIONS/plaud/" "$HOST:$SESSIONS/plaud/"
 
 echo "==> Verifying on $HOST"
-ssh "$HOST" "$VENV $REPO/ingest/plaud_web.py whoami" >/dev/null \
-    || die "copied, but $HOST cannot use it — check PLAUD_SESSION_ROOT in ops/.env there"
-ssh "$HOST" "$VENV $REPO/ingest/plaud_web.py session-age"
+ssh "$HOST" "$VENV $REMOTE_REPO/ingest/plaud_web.py whoami" >/dev/null \
+    || die "copied, but $HOST cannot use it — check PLAUD_SESSION_ROOT in ops/.env there, or set ATTICUS_INGEST_REPO if its clone is not at ~/$REMOTE_REPO"
+ssh "$HOST" "$VENV $REMOTE_REPO/ingest/plaud_web.py session-age"
 
 echo "==> Restarting ingest on $HOST"
 # reset-failed first: a unit parked in `failed` after a crash-loop stays there,

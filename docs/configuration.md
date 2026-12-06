@@ -73,6 +73,7 @@ copies.
 | `ATTICUS_IMAGE_MAX_PER_RECORD` | `4` | Images one recording may produce, enforced by the handler REGARDLESS of the approval gate. ATTICUS_OUTBOX_TRACKED=auto is a reasonable thing to set so GitHub issues flow unattended, and it must not… |
 | `ATTICUS_IMAGE_TIMEOUT` | `300` | Per-image wall clock, seconds. One provider call plus the skill's 429 backoff. |
 | `ATTICUS_INGEST_HOST` | *(empty)* | Host the re-login copies the Plaud session to (ops/reseed-plaud.sh and the WarDog listener). Set on WarDog only; default `forge`. |
+| `ATTICUS_INGEST_REPO` | `workspace/PLAUD/atticus` | Path of the atticus clone on the ingest host, used by the verify step of ops/reseed-plaud.sh. Relative paths resolve from that host's home. Set on WarDog only. |
 | `ATTICUS_LIFECYCLE_WITHIN_DAYS` | `7` | How far back a spoken "cancel that" / "what happened to..." can reach, in days (issue #82). Bounded deliberately: a wider window makes ambiguity certain, and the pipeline refuses rather than guessi… |
 | `ATTICUS_LOCAL_TZ` | *(empty)* | ── reminders (issue #52) ───────────────────────────────────────────── "Atticus, remind me at four to call the bank." A reminder is a DELIVERY AT A TIME, which is a different thing from a todo: a t… |
 | `ATTICUS_LOG_LEVEL` | `INFO` | DEBUG \| INFO \| WARNING \| ERROR |
