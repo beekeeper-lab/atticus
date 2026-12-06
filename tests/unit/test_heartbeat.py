@@ -40,8 +40,11 @@ class FakeSystemctl:
     """
 
     def __init__(self, statuses=None, loaded=True, scheduled=True,
-                 active=True):
+                 active=True, unloaded=()):
         self.statuses = statuses or {}
+        # Units whose state systemd dropped after a successful run (blank
+        # ExecMainExitTimestamp), as seen for slow oneshot timers.
+        self.unloaded = set(unloaded)
         self.loaded = loaded
         self.scheduled = scheduled
         # ActiveState for PATH units only. Deliberately not for services: the
@@ -62,10 +65,13 @@ class FakeSystemctl:
                     out = f"ActiveState={'active' if self.active else 'failed'}\n"
             elif "LoadState" in cmd:
                 out = ("loaded" if self.loaded else "not-found") + "\n"
+            elif "LastTriggerUSec" in cmd:
+                out = f"LastTriggerUSec={_recent_ts()}\n"
             elif "ExecMainExitTimestamp" in cmd:
                 st = self.statuses.get(unit, "0")
                 res = "success" if st == "0" else "exit-code"
-                out = (f"ExecMainExitTimestamp={_recent_ts()}\n"
+                ts = "" if unit in self.unloaded else _recent_ts()
+                out = (f"ExecMainExitTimestamp={ts}\n"
                        f"ExecMainStatus={st}\nResult={res}\n")
             elif "NextElapseUSecRealtime" in cmd:
                 nxt = _recent_ts() if self.scheduled else "n/a"
@@ -140,6 +146,23 @@ def test_unit_last_run_flags_nonzero_exit(monkeypatch):
 
     when2, ok2 = hb.unit_last_run("atticus-ingest.service")
     assert ok2 is True
+
+
+def test_unit_last_run_falls_back_to_timer_when_unit_state_unloaded(monkeypatch):
+    monkeypatch.setattr(hb.subprocess, "run",
+                        FakeSystemctl(unloaded={"atticus-ingest.service"}))
+    when, ok = hb.unit_last_run("atticus-ingest.service")
+    assert when is not None
+    assert ok is True
+
+
+def test_unit_last_run_no_fallback_for_failed_unit(monkeypatch):
+    monkeypatch.setattr(hb.subprocess, "run",
+                        FakeSystemctl(statuses={"atticus-ingest.service": "1"},
+                                      unloaded={"atticus-ingest.service"}))
+    when, ok = hb.unit_last_run("atticus-ingest.service")
+    assert when is None
+    assert ok is False
 
 
 def test_main_alarms_on_crash_loop(monkeypatch, tmp_path, capsys):

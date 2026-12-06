@@ -64,15 +64,36 @@ def unit_last_run(unit: str):
     result = props.get("Result", "").strip()
     ok = (status in ("", "0")) and (result in ("", "success"))
 
-    raw = props.get("ExecMainExitTimestamp", "").strip()
-    if not raw:
-        return None, ok
+    when = _parse_systemd_ts(props.get("ExecMainExitTimestamp", ""))
+    if when is not None:
+        return when, ok
+
+    # systemd unloads an inactive oneshot service that last succeeded, and the
+    # exit timestamp goes with it. A failed unit stays loaded and keeps its
+    # state, so an empty timestamp here can only mean "ran fine, then unloaded".
+    # The timer's own record survives; use it (trigger time, close enough for
+    # the multi-hour budgets) instead of crying "never completed".
+    if result in ("", "success"):
+        r = subprocess.run(
+            ["systemctl", "--user", "show", unit.replace(".service", ".timer"),
+             "-p", "LastTriggerUSec"],
+            capture_output=True, text=True)
+        when = _parse_systemd_ts((r.stdout or "").split("=", 1)[-1])
+        if when is not None:
+            return when, ok
+    return None, ok
+
+
+def _parse_systemd_ts(raw: str):
+    raw = raw.strip()
+    if not raw or raw in ("n/a", "0"):
+        return None
     for fmt in ("%a %Y-%m-%d %H:%M:%S %Z", "%a %Y-%m-%d %H:%M:%S"):
         try:
-            return datetime.strptime(raw, fmt).astimezone(UTC), ok
+            return datetime.strptime(raw, fmt).astimezone(UTC)
         except ValueError:
             continue
-    return None, ok
+    return None
 
 
 def unit_is_running(unit: str) -> bool:
